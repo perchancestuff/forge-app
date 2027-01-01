@@ -18,8 +18,8 @@ jobs:
       - name: Assemble
         run: |
           set -o pipefail
-          ./gradlew assembleDebug 2>&1 | tee build.log || {
-            grep -A60 -m1 'What went wrong' build.log | while IFS= read -r line; do
+          ./gradlew assembleDebug --stacktrace 2>&1 | tee build.log || {
+            grep -m30 -iE 'duplicate class|caused by|defined multiple times|error while merging|requires|what went wrong' build.log | while IFS= read -r line; do
               echo "::error::$line"
             done
             exit 1
