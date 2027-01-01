@@ -5,6 +5,7 @@ plugins {
 android {
     namespace = "com.forge.perchance"
     compileSdk = 37
+    compileSdkMinor = 1
     defaultConfig {
         applicationId = "com.forge.perchance"
         minSdk = 26

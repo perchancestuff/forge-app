@@ -13,7 +13,7 @@ jobs:
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
-            "platforms;android-37" "build-tools;36.0.0" || true
+            "platforms;android-37.1" "build-tools;36.0.0" || true
       - run: gradle wrapper --gradle-version 9.6.0
       - name: Assemble
         run: |
