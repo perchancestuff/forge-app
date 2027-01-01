@@ -106,6 +106,7 @@ object ForgeInstances {
     prefs(c).edit().putString("sync_url", url.trim().trimEnd('/')).apply()
 
   fun sync(c: Context, done: (String) -> Unit) {
+    if (c is android.app.Activity && ForgeDrive.enabled(c)) { ForgeDrive.sync(c, false, done); return }
     val base = syncUrl(c)
     if (base.isEmpty()) { done("No sync URL set yet"); return }
     Thread {

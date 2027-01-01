@@ -29,6 +29,11 @@ class MainActivity : ComponentActivity() {
     fileCallback = null
   }
 
+  override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+    super.onActivityResult(requestCode, resultCode, data)
+    ForgeDrive.handleResult(this, requestCode, data) { msg -> runOnUiThread { toast(msg) } }
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     web = WebView(this).apply {
@@ -183,7 +188,7 @@ class MainActivity : ComponentActivity() {
               })
               DropdownMenuItem(text = { Text("Sync now") }, onClick = {
                 menu = false
-                ForgeInstances.sync(this@MainActivity) { msg ->
+                ForgeDrive.sync(this@MainActivity, true) { msg ->
                   runOnUiThread { toast(msg) }
                 }
               })

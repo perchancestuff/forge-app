@@ -38,4 +38,5 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.13.1")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.ui:ui")
+    implementation("com.google.android.gms:play-services-auth:21.3.0")
 }
