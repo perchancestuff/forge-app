@@ -136,6 +136,7 @@ class MainActivity : ComponentActivity() {
     }
 
     checkForUpdate()
+    ForgeInstances.sync(this) { }
     setContent {
       MaterialTheme(colorScheme = darkColorScheme()) {
         var menu by remember { mutableStateOf(false) }
@@ -171,6 +172,24 @@ class MainActivity : ComponentActivity() {
                   .putExtra(Intent.EXTRA_TEXT, web.url)
                 startActivity(Intent.createChooser(send, "Share"))
               })
+              DropdownMenuItem(text = { Text("Save instance") }, onClick = {
+                menu = false; saveInstance()
+              })
+              DropdownMenuItem(text = { Text("My instances") }, onClick = {
+                menu = false; showInstances(false)
+              })
+              DropdownMenuItem(text = { Text("All devices") }, onClick = {
+                menu = false; showInstances(true)
+              })
+              DropdownMenuItem(text = { Text("Sync now") }, onClick = {
+                menu = false
+                ForgeInstances.sync(this@MainActivity) { msg ->
+                  runOnUiThread { toast(msg) }
+                }
+              })
+              DropdownMenuItem(text = { Text("Sync settings") }, onClick = {
+                menu = false; syncSettings()
+              })
             }
           }
         }) { pad ->
@@ -180,6 +199,69 @@ class MainActivity : ComponentActivity() {
     }
   }
 
+
+  private fun toast(msg: String) =
+    android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_SHORT).show()
+
+  private fun saveInstance() {
+    val url = web.url ?: return toast("No page to save")
+    if (!url.startsWith("https://perchance.org/")) return toast("Open a generator first")
+    val name = url.removePrefix("https://perchance.org/")
+      .substringBefore("/").substringBefore("#").substringBefore("?")
+    val prefs = getSharedPreferences("forge", MODE_PRIVATE)
+    val title = prefs.getString("meta_title_" + name, null) ?: name
+    ForgeInstances.upsert(this, title, url)
+    toast("Saved to this device")
+    ForgeInstances.sync(this) { }
+  }
+
+  private fun showInstances(allDevices: Boolean) {
+    val items = ForgeInstances.list(this, allDevices)
+    if (items.isEmpty()) return toast(
+      if (allDevices) "No instances yet" else "No instances on this device yet")
+    val labels = items.map {
+      val dev = if (allDevices) "\n" + it.optString("deviceName") else ""
+      it.optString("name") + dev
+    }.toTypedArray()
+    AlertDialog.Builder(this)
+      .setTitle(if (allDevices) "All devices" else "My instances")
+      .setItems(labels) { _, i -> web.loadUrl(items[i].optString("url")) }
+      .setNeutralButton("Delete…") { _, _ -> deleteInstance(items) }
+      .setNegativeButton("Close", null)
+      .show()
+  }
+
+  private fun deleteInstance(items: List<org.json.JSONObject>) {
+    val labels = items.map { it.optString("name") }.toTypedArray()
+    AlertDialog.Builder(this).setTitle("Delete instance")
+      .setItems(labels) { _, i ->
+        ForgeInstances.delete(this, items[i].optString("id"))
+        toast("Deleted"); ForgeInstances.sync(this) { }
+      }
+      .setNegativeButton("Cancel", null).show()
+  }
+
+  private fun syncSettings() {
+    val code = android.widget.EditText(this).apply {
+      hint = "Sync code"; setText(ForgeInstances.syncCode(this@MainActivity))
+    }
+    val url = android.widget.EditText(this).apply {
+      hint = "Sync URL (Worker)"; setText(ForgeInstances.syncUrl(this@MainActivity))
+    }
+    val box = android.widget.LinearLayout(this).apply {
+      orientation = android.widget.LinearLayout.VERTICAL
+      setPadding(48, 24, 48, 0); addView(code); addView(url)
+    }
+    AlertDialog.Builder(this).setTitle("Sync settings")
+      .setMessage("Same code on every device. Instances stay separated by device.")
+      .setView(box)
+      .setPositiveButton("Save") { _, _ ->
+        ForgeInstances.setSyncCode(this, code.text.toString())
+        ForgeInstances.setSyncUrl(this, url.text.toString())
+        ForgeInstances.sync(this) { msg -> runOnUiThread { toast(msg) } }
+      }
+      .setNegativeButton("Cancel", null).show()
+  }
 
   private fun checkForUpdate() {
     Thread {
