@@ -78,7 +78,10 @@ class MainActivity : ComponentActivity() {
                         val b = Regex("<meta[^>]+content=\"([^\"]*)\"[^>]+(?:property|name)=\"" + prop + "\"").find(html)?.groupValues?.get(1)
                         return (a ?: b ?: "").replace("&amp;", "&").replace("&quot;", "\"").replace("&#39;", "'").trim()
                       }
-                      val title = og("og:title")
+                      val title = og("og:title").ifBlank {
+                        Regex("<title>([^<]*)</title>").find(html)?.groupValues?.get(1)
+                          ?.substringBefore(" ―")?.substringBefore(" - Perchance")?.trim() ?: ""
+                      }
                       val desc = og("og:description").ifBlank { og("description") }
                       val img = og("og:image")
                       val ed = getSharedPreferences("forge", MODE_PRIVATE).edit()
