@@ -67,27 +67,28 @@ class MainActivity : ComponentActivity() {
                 getSharedPreferences("forge", MODE_PRIVATE).edit()
                   .putString("last_url", url).putString("last_name", name).apply()
                 ForgeWidget.refresh(this@MainActivity)
-                view?.evaluateJavascript(
-                  "(function(){function m(s){var e=document.querySelector(s);return e?(e.content||e.href||''):''}" +
-                  "return [document.title,m('meta[property=\"og:title\"]')," +
-                  "m('meta[property=\"og:description\"]')||m('meta[name=\"description\"]')," +
-                  "m('meta[property=\"og:image\"]')].join('\\u0001')})()"
-                ) { raw ->
-                  try {
-                    val clean = raw.trim().removeSurrounding("\"")
-                      .replace("\\u0001", "\u0001").replace("\\\"", "\"")
-                    val parts = clean.split("\u0001")
-                    if (parts.size >= 4) {
-                      val title = parts[1].ifBlank { parts[0] }.trim()
+                  Thread {
+                    try {
+                      val conn = java.net.URL("https://perchance.org/" + name).openConnection() as java.net.HttpURLConnection
+                      conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
+                      conn.connectTimeout = 8000; conn.readTimeout = 8000
+                      val html = conn.inputStream.bufferedReader().readText().take(300000)
+                      fun og(prop: String): String {
+                        val a = Regex("<meta[^>]+(?:property|name)=\"" + prop + "\"[^>]+content=\"([^\"]*)\"").find(html)?.groupValues?.get(1)
+                        val b = Regex("<meta[^>]+content=\"([^\"]*)\"[^>]+(?:property|name)=\"" + prop + "\"").find(html)?.groupValues?.get(1)
+                        return (a ?: b ?: "").replace("&amp;", "&").replace("&quot;", "\"").replace("&#39;", "'").trim()
+                      }
+                      val title = og("og:title")
+                      val desc = og("og:description").ifBlank { og("description") }
+                      val img = og("og:image")
                       val ed = getSharedPreferences("forge", MODE_PRIVATE).edit()
-                      if (title.isNotEmpty() && !title.contains("Just a moment"))
-                        ed.putString("meta_title_" + name, title)
-                      if (parts[2].isNotBlank()) ed.putString("meta_desc_" + name, parts[2].trim())
-                      if (parts[3].startsWith("http")) ed.putString("meta_image_" + name, parts[3].trim())
-                      ed.apply(); ForgeGenWidget.refreshAll(this@MainActivity)
-                    }
-                  } catch (e: Exception) {}
-                }
+                      if (title.isNotEmpty() && !title.contains("Just a moment")) ed.putString("meta_title_" + name, title)
+                      if (desc.isNotBlank()) ed.putString("meta_desc_" + name, desc)
+                      if (img.startsWith("http")) ed.putString("meta_image_" + name, img)
+                      ed.apply()
+                      runOnUiThread { ForgeGenWidget.refreshAll(this@MainActivity) }
+                    } catch (e: Exception) {}
+                  }.start()
               }
             }
         }
