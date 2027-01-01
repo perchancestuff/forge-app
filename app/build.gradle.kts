@@ -10,8 +10,16 @@ android {
         applicationId = "com.forge.perchance"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
+        versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1)
         versionName = "1.0"
+    }
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("../forge-debug.keystore")
+            storePassword = "forgepass"
+            keyAlias = "forge"
+            keyPassword = "forgepass"
+        }
     }
     buildFeatures { compose = true }
     compileOptions {
