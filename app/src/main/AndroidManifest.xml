@@ -16,5 +16,12 @@
 <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
 <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_forge_info"/>
 </receiver>
+<receiver android:name=".ForgeGenWidget" android:exported="true" android:label="Forge generator">
+<intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+<meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_gen_info"/>
+</receiver>
+<activity android:name=".GenWidgetConfigActivity" android:exported="true">
+<intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/></intent-filter>
+</activity>
 </application>
 </manifest>
