@@ -1,5 +1,6 @@
 package com.forge.perchance
 
+import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -101,6 +102,7 @@ class MainActivity : ComponentActivity() {
       else if (restoreState(savedInstanceState) == null) loadUrl(HOME)
     }
 
+    checkForUpdate()
     setContent {
       MaterialTheme(colorScheme = darkColorScheme()) {
         var menu by remember { mutableStateOf(false) }
@@ -143,6 +145,30 @@ class MainActivity : ComponentActivity() {
         }
       }
     }
+  }
+
+
+  private fun checkForUpdate() {
+    Thread {
+      try {
+        val conn = java.net.URL("https://api.github.com/repos/perchancestuff/forge-app/releases/tags/latest").openConnection() as java.net.HttpURLConnection
+        conn.setRequestProperty("User-Agent", "Forge")
+        conn.connectTimeout = 8000; conn.readTimeout = 8000
+        val body = conn.inputStream.bufferedReader().readText()
+        val latest = Regex(""""body"\s*:\s*"Build (\d+)""").find(body)?.groupValues?.get(1)?.toLongOrNull() ?: return@Thread
+        val mine = packageManager.getPackageInfo(packageName, 0).longVersionCode
+        if (latest > mine) runOnUiThread {
+          if (!isFinishing) AlertDialog.Builder(this)
+            .setTitle("Update available")
+            .setMessage("Forge build $latest is ready. You are on build $mine.")
+            .setPositiveButton("Download") { _, _ ->
+              try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/perchancestuff/forge-app/releases/download/latest/app-debug.apk"))) } catch (e: Exception) {}
+            }
+            .setNegativeButton("Later", null)
+            .show()
+        }
+      } catch (e: Exception) {}
+    }.start()
   }
 
   override fun onSaveInstanceState(outState: Bundle) {
