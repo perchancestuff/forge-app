@@ -1,12 +1,14 @@
 package com.forge.perchance
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.ViewGroup
 import android.webkit.*
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,18 +18,89 @@ import androidx.compose.ui.viewinterop.AndroidView
 private const val HOME = "file:///android_asset/home.html"
 
 class MainActivity : ComponentActivity() {
+  private lateinit var web: WebView
+  private var fileCallback: ValueCallback<Array<Uri>>? = null
+  private val fileLauncher = registerForActivityResult(
+    ActivityResultContracts.StartActivityForResult()
+  ) { result ->
+    val uris = WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data)
+    fileCallback?.onReceiveValue(uris)
+    fileCallback = null
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
-    val web = WebView(this).apply {
+    web = WebView(this).apply {
       layoutParams = ViewGroup.LayoutParams(-1, -1)
       settings.javaScriptEnabled = true
       settings.domStorageEnabled = true
+      settings.databaseEnabled = true
       settings.useWideViewPort = true
       settings.loadWithOverviewMode = true
-      webViewClient = WebViewClient()
-      webChromeClient = WebChromeClient()
-      loadUrl(HOME)
+      settings.allowFileAccess = true
+      settings.allowContentAccess = true
+      settings.mediaPlaybackRequiresUserGesture = false
+      settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+      settings.setSupportMultipleWindows(true)
+      settings.javaScriptCanOpenWindowsAutomatically = true
+      settings.builtInZoomControls = true
+      settings.displayZoomControls = false
+      CookieManager.getInstance().setAcceptCookie(true)
+      CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+      webViewClient = object : WebViewClient() {
+        override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+          val uri = request?.url ?: return false
+          return when (uri.scheme) {
+            "http", "https", "file", "about", "data", "blob" -> false
+            else -> {
+              try { startActivity(Intent(Intent.ACTION_VIEW, uri)) } catch (e: Exception) {}
+              true
+            }
+          }
+        }
+        override fun onPageFinished(view: WebView?, url: String?) {
+          CookieManager.getInstance().flush()
+        }
+      }
+      webChromeClient = object : WebChromeClient() {
+        override fun onShowFileChooser(
+          webView: WebView?,
+          filePathCallback: ValueCallback<Array<Uri>>?,
+          fileChooserParams: FileChooserParams?
+        ): Boolean {
+          fileCallback?.onReceiveValue(null)
+          fileCallback = filePathCallback
+          return try {
+            fileLauncher.launch(fileChooserParams!!.createIntent())
+            true
+          } catch (e: Exception) {
+            fileCallback = null
+            false
+          }
+        }
+        override fun onCreateWindow(
+          view: WebView?, isDialog: Boolean, isUserGesture: Boolean, resultMsg: android.os.Message?
+        ): Boolean {
+          val popup = WebView(this@MainActivity)
+          popup.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(v: WebView?, r: WebResourceRequest?): Boolean {
+              r?.url?.let { web.loadUrl(it.toString()) }
+              return true
+            }
+          }
+          val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
+          transport.webView = popup
+          resultMsg.sendToTarget()
+          return true
+        }
+      }
+      setDownloadListener { url, _, _, _, _ ->
+        try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: Exception) {}
+      }
+      if (savedInstanceState == null) loadUrl(HOME)
+      else if (restoreState(savedInstanceState) == null) loadUrl(HOME)
     }
+
     setContent {
       MaterialTheme(colorScheme = darkColorScheme()) {
         var menu by remember { mutableStateOf(false) }
@@ -71,4 +144,12 @@ class MainActivity : ComponentActivity() {
       }
     }
   }
+
+  override fun onSaveInstanceState(outState: Bundle) {
+    super.onSaveInstanceState(outState)
+    if (::web.isInitialized) web.saveState(outState)
+  }
+  override fun onPause() { super.onPause(); if (::web.isInitialized) web.onPause() }
+  override fun onResume() { super.onResume(); if (::web.isInitialized) web.onResume() }
+  override fun onDestroy() { if (::web.isInitialized) web.destroy(); super.onDestroy() }
 }
