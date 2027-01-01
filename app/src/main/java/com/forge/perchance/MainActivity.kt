@@ -67,6 +67,27 @@ class MainActivity : ComponentActivity() {
                 getSharedPreferences("forge", MODE_PRIVATE).edit()
                   .putString("last_url", url).putString("last_name", name).apply()
                 ForgeWidget.refresh(this@MainActivity)
+                view?.evaluateJavascript(
+                  "(function(){function m(s){var e=document.querySelector(s);return e?(e.content||e.href||''):''}" +
+                  "return [document.title,m('meta[property=\"og:title\"]')," +
+                  "m('meta[property=\"og:description\"]')||m('meta[name=\"description\"]')," +
+                  "m('meta[property=\"og:image\"]')].join('\\u0001')})()"
+                ) { raw ->
+                  try {
+                    val clean = raw.trim().removeSurrounding("\"")
+                      .replace("\\u0001", "\u0001").replace("\\\"", "\"")
+                    val parts = clean.split("\u0001")
+                    if (parts.size >= 4) {
+                      val title = parts[1].ifBlank { parts[0] }.trim()
+                      val ed = getSharedPreferences("forge", MODE_PRIVATE).edit()
+                      if (title.isNotEmpty() && !title.contains("Just a moment"))
+                        ed.putString("meta_title_" + name, title)
+                      if (parts[2].isNotBlank()) ed.putString("meta_desc_" + name, parts[2].trim())
+                      if (parts[3].startsWith("http")) ed.putString("meta_image_" + name, parts[3].trim())
+                      ed.apply(); ForgeGenWidget.refreshAll(this@MainActivity)
+                    }
+                  } catch (e: Exception) {}
+                }
               }
             }
         }

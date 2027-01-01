@@ -2,9 +2,13 @@ package com.forge.perchance
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
+import android.view.View
 import android.widget.RemoteViews
+import java.net.URL
 
 class ForgeGenWidget : AppWidgetProvider() {
   override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
@@ -23,17 +27,38 @@ class ForgeGenWidget : AppWidgetProvider() {
       s = s.substringBefore("/").substringBefore("#").substringBefore("?").trim()
       return if (s.matches(Regex("[A-Za-z0-9_-]+"))) s else null
     }
+    fun refreshAll(ctx: Context) {
+      val mgr = AppWidgetManager.getInstance(ctx)
+      mgr.getAppWidgetIds(ComponentName(ctx, ForgeGenWidget::class.java))
+        .forEach { update(ctx, mgr, it) }
+    }
     fun update(ctx: Context, mgr: AppWidgetManager, id: Int) {
-      val slug = ctx.getSharedPreferences("forge", Context.MODE_PRIVATE)
-        .getString("gen_widget_" + id, "forge-story")!!
+      val prefs = ctx.getSharedPreferences("forge", Context.MODE_PRIVATE)
+      val slug = prefs.getString("gen_widget_" + id, "forge-story")!!
+      val title = prefs.getString("meta_title_" + slug, slug)!!
+      val desc = prefs.getString("meta_desc_" + slug, "tap to open")!!
+      val image = prefs.getString("meta_image_" + slug, "")!!
       val v = RemoteViews(ctx.packageName, R.layout.widget_gen)
-      v.setTextViewText(R.id.w_gen_name, slug)
+      v.setTextViewText(R.id.w_gen_name, title)
+      v.setTextViewText(R.id.w_gen_desc, desc)
       val i = Intent(ctx, MainActivity::class.java)
         .putExtra("url", "https://perchance.org/" + slug)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-      v.setOnClickPendingIntent(R.id.w_gen_name, PendingIntent.getActivity(
-        ctx, 1000 + id, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+      val pi = PendingIntent.getActivity(ctx, 1000 + id, i,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+      v.setOnClickPendingIntent(R.id.w_gen_root, pi)
+      v.setOnClickPendingIntent(R.id.w_gen_name, pi)
       mgr.updateAppWidget(id, v)
+      if (image.startsWith("http")) Thread {
+        try {
+          val bmp = URL(image).openStream().use { BitmapFactory.decodeStream(it) }
+          if (bmp != null) {
+            v.setViewVisibility(R.id.w_gen_image, View.VISIBLE)
+            v.setImageViewBitmap(R.id.w_gen_image, bmp)
+            mgr.updateAppWidget(id, v)
+          }
+        } catch (e: Exception) {}
+      }.start()
     }
   }
 }

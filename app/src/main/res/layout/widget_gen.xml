@@ -1,15 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+ android:id="@+id/w_gen_root"
  android:layout_width="match_parent" android:layout_height="match_parent"
- android:orientation="vertical" android:gravity="center" android:padding="14dp"
+ android:orientation="vertical" android:padding="12dp"
  android:background="@drawable/widget_bg">
+ <ImageView android:id="@+id/w_gen_image" android:layout_width="match_parent"
+  android:layout_height="0dp" android:layout_weight="1"
+  android:scaleType="centerCrop" android:visibility="gone"/>
  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-  android:text="FORGE" android:textColor="#FF8A3D" android:textSize="12sp" android:textStyle="bold"/>
+  android:layout_marginTop="8dp" android:text="FORGE"
+  android:textColor="#FF8A3D" android:textSize="11sp" android:textStyle="bold"/>
  <TextView android:id="@+id/w_gen_name" android:layout_width="match_parent" android:layout_height="wrap_content"
-  android:layout_marginTop="6dp" android:gravity="center" android:text="generator"
-  android:textColor="#F2F2F2" android:textSize="16sp" android:textStyle="bold"
-  android:maxLines="2" android:ellipsize="end"/>
- <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-  android:layout_marginTop="4dp" android:text="tap to open"
-  android:textColor="#A8A8AD" android:textSize="12sp"/>
+  android:text="generator" android:textColor="#F2F2F2" android:textSize="16sp"
+  android:textStyle="bold" android:maxLines="2" android:ellipsize="end"/>
+ <TextView android:id="@+id/w_gen_desc" android:layout_width="match_parent" android:layout_height="wrap_content"
+  android:layout_marginTop="2dp" android:text="" android:textColor="#A8A8AD"
+  android:textSize="12sp" android:maxLines="3" android:ellipsize="end"/>
 </LinearLayout>
