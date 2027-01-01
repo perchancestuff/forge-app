@@ -60,7 +60,15 @@ class MainActivity : ComponentActivity() {
           }
         }
         override fun onPageFinished(view: WebView?, url: String?) {
-          CookieManager.getInstance().flush()
+            CookieManager.getInstance().flush()
+            if (url != null && url.startsWith("https://perchance.org/")) {
+              val name = url.removePrefix("https://perchance.org/").substringBefore("/").substringBefore("#").substringBefore("?")
+              if (name.isNotEmpty()) {
+                getSharedPreferences("forge", MODE_PRIVATE).edit()
+                  .putString("last_url", url).putString("last_name", name).apply()
+                ForgeWidget.refresh(this@MainActivity)
+              }
+            }
         }
       }
       webChromeClient = object : WebChromeClient() {
@@ -98,7 +106,7 @@ class MainActivity : ComponentActivity() {
       setDownloadListener { url, _, _, _, _ ->
         try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: Exception) {}
       }
-      if (savedInstanceState == null) loadUrl(HOME)
+      if (savedInstanceState == null) loadUrl(intent?.getStringExtra("url") ?: HOME)
       else if (restoreState(savedInstanceState) == null) loadUrl(HOME)
     }
 
@@ -169,6 +177,11 @@ class MainActivity : ComponentActivity() {
         }
       } catch (e: Exception) {}
     }.start()
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent); setIntent(intent)
+    intent.getStringExtra("url")?.let { if (::web.isInitialized) web.loadUrl(it) }
   }
 
   override fun onSaveInstanceState(outState: Bundle) {

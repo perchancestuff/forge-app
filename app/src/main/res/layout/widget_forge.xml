@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+ android:layout_width="match_parent" android:layout_height="match_parent"
+ android:orientation="vertical" android:padding="14dp" android:background="@drawable/widget_bg">
+ <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+  android:text="FORGE" android:textColor="#FF8A3D" android:textSize="15sp" android:textStyle="bold"/>
+ <TextView android:id="@+id/w_continue" android:layout_width="match_parent" android:layout_height="wrap_content"
+  android:layout_marginTop="8dp" android:padding="12dp" android:background="@drawable/widget_tile"
+  android:text="Continue" android:textColor="#F2F2F2" android:textSize="15sp" android:maxLines="1" android:ellipsize="end"/>
+ <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+  android:orientation="horizontal" android:layout_marginTop="8dp">
+  <TextView android:id="@+id/w_images" style="@style/WidgetTile" android:text="Images"/>
+  <TextView android:id="@+id/w_story" style="@style/WidgetTile" android:text="Story"/>
+  <TextView android:id="@+id/w_chat" style="@style/WidgetTile" android:text="Chat"/>
+  <TextView android:id="@+id/w_home" style="@style/WidgetTile" android:text="Home"/>
+ </LinearLayout>
+ <TextView android:id="@+id/w_daily" android:layout_width="match_parent" android:layout_height="wrap_content"
+  android:layout_marginTop="8dp" android:padding="12dp" android:background="@drawable/widget_tile"
+  android:text="Daily" android:textColor="#A8A8AD" android:textSize="14sp" android:maxLines="1" android:ellipsize="end"/>
+</LinearLayout>
