@@ -52,8 +52,9 @@ class ForgeGenWidget : AppWidgetProvider() {
       if (image.startsWith("http")) Thread {
         try {
           val raw = URL(image).openStream().use { BitmapFactory.decodeStream(it) }
-          val bmp = if (raw != null && raw.width > 800)
-            【entity-android¦canonical_name=Android】.graphics.Bitmap.createScaledBitmap(raw, 800, raw.height * 800 / raw.width, true) else raw
+          val bmp = if (raw != null && raw.width > 800) {
+            android.graphics.Bitmap.createScaledBitmap(raw, 800, raw.height * 800 / raw.width, true)
+          } else { raw }
           if (bmp != null) {
             v.setViewVisibility(R.id.w_gen_image, View.VISIBLE)
             v.setImageViewBitmap(R.id.w_gen_image, bmp)
