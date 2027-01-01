@@ -9,12 +9,12 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
-      - name: SDK 34
+      - name: SDK 37
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
-            "platforms;android-34" "build-tools;34.0.0" || true
-      - run: gradle wrapper --gradle-version 8.7
+            "platforms;android-37" "build-tools;36.0.0" || true
+      - run: gradle wrapper --gradle-version 9.6.0
       - name: Assemble
         run: |
           set -o pipefail
