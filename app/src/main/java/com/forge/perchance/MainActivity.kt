@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -170,7 +171,7 @@ class MainActivity : ComponentActivity() {
                   Spacer(Modifier.width(10.dp))
                   Column {
                     Text(if (em.isEmpty()) "Not signed in" else nm.ifEmpty { "Signed in" })
-                    Text(if (em.isEmpty()) "Tap to sign in with Google" else em,
+                    Text(if (em.isEmpty()) "Tap to sign in with Google" else em, maxLines = 1, overflow = TextOverflow.Ellipsis,
                       style = MaterialTheme.typography.bodySmall)
                   }
                 }

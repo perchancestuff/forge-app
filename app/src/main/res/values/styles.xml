@@ -13,4 +13,14 @@
   <item name="android:textSize">14sp</item>
   <item name="android:textStyle">bold</item>
  </style>
+<style name="Theme.Forge" parent="@android:style/Theme.Material.NoActionBar">
+<item name="android:windowBackground">#121212</item>
+<item name="android:colorBackground">#121212</item>
+<item name="android:statusBarColor">#121212</item>
+<item name="android:navigationBarColor">#121212</item>
+<item name="android:windowLightStatusBar">false</item>
+<item name="android:windowSplashScreenBackground">#121212</item>
+<item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+<item name="android:postSplashScreenTheme">@style/Theme.Forge</item>
+</style>
 </resources>
