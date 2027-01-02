@@ -37,3 +37,7 @@ Builds run on GitHub Actions on every push to `main`. A green build publishes th
 Made by perchancestuff, part of the forge.
 
 Unofficial fan-made app. Not affiliated with Perchance.
+
+## Donate
+
+Support Forge: https://ko-fi.com/forgedonation

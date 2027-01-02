@@ -171,6 +171,10 @@ class MainActivity : ComponentActivity() {
                   if (desktop) "Mozilla/5.0 (X11; Linux x86_64) Chrome/128.0 Safari/537.36" else null
                 web.reload()
               })
+              DropdownMenuItem(text = { Text("Donate") }, onClick = {
+                menu = false
+                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://ko-fi.com/forgedonation"))) } catch (e: Exception) {}
+              })
               DropdownMenuItem(text = { Text("Share page") }, onClick = {
                 menu = false
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain")
