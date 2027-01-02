@@ -127,7 +127,8 @@ class UploadsWidget : BaseWidget() {
         val url = o.optString("url"); val name = o.optString("name").ifBlank { url.substringAfterLast("/") }
         v.setViewVisibility(rowId, android.view.View.VISIBLE)
         v.setTextViewText(nameIds[n], name)
-        v.setTextViewText(srcIds[n], "from " + o.optString("src", "forge-uploads"))
+        val whenStr = if (o.optLong("time") > 0) " · " + java.text.SimpleDateFormat("MMM d, h:mm a", java.util.Locale.US).format(java.util.Date(o.optLong("time"))) else ""
+        v.setTextViewText(srcIds[n], "from " + o.optString("src", "forge-uploads") + whenStr + " · no expiry")
         WidgetTap.download(ctx, v, dlIds[n], url, name, 150 + n)
         WidgetTap.copy(ctx, v, cpIds[n], url, 160 + n)
         val f = java.io.File(ctx.cacheDir, "thumb_" + url.hashCode() + ".img")
