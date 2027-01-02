@@ -24,13 +24,15 @@ jobs:
             done
             exit 1
           }
+      - run: cp app/build/outputs/apk/debug/app-debug.apk Perchance-Forge.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: forge-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: perchance-forge-apk
+          path: Perchance-Forge.apk
       - name: Publish latest release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest app/build/outputs/apk/debug/app-debug.apk --title "Forge latest" --notes "Build ${{ github.run_number }} ${{ github.sha }}"
+          cp app/build/outputs/apk/debug/app-debug.apk Perchance-Forge.apk
+          gh release create latest Perchance-Forge.apk --title "Forge latest" --notes "Build ${{ github.run_number }} ${{ github.sha }}"
