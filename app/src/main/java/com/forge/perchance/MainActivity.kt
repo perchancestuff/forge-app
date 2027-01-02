@@ -73,6 +73,7 @@ class MainActivity : ComponentActivity() {
         }
         override fun onPageFinished(view: WebView?, url: String?) {
             CookieManager.getInstance().flush()
+            if (url != null && url.contains("uploads.dev/")) { trackRow("uploads_v1", url); UploadsWidget.refreshAll(this@MainActivity) }
             if (url != null && url.startsWith("file:///android_asset/home.html")) {
               fun pushMeta() {
                 val pr = getSharedPreferences("forge", MODE_PRIVATE)
@@ -175,7 +176,8 @@ class MainActivity : ComponentActivity() {
         }
       }
       setDownloadListener { url, _, _, _, _ ->
-        try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: Exception) {}
+              trackRow("downloads_v1", url); DownloadsWidget.refreshAll(this@MainActivity)
+              try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: Exception) {}
       }
       if (savedInstanceState == null) loadUrl(intent?.getStringExtra("url") ?: HOME)
       else if (restoreState(savedInstanceState) == null) loadUrl(HOME)
@@ -384,6 +386,20 @@ class MainActivity : ComponentActivity() {
         }
       } catch (e: Exception) {}
     }.start()
+  }
+
+  
+  private fun trackRow(key: String, url: String) {
+    try {
+      val pr = getSharedPreferences("forge", MODE_PRIVATE)
+      val a = try { org.json.JSONArray(pr.getString(key, "[]")) } catch (e: Exception) { org.json.JSONArray() }
+      for (i in 0 until a.length()) if (a.getJSONObject(i).optString("url") == url) return
+      val out = org.json.JSONArray().put(org.json.JSONObject()
+        .put("name", url.substringAfterLast("/").substringBefore("?").ifBlank { url })
+        .put("url", url).put("time", System.currentTimeMillis()))
+      for (i in 0 until minOf(a.length(), 9)) out.put(a.getJSONObject(i))
+      pr.edit().putString(key, out.toString()).apply()
+    } catch (e: Exception) {}
   }
 
   override fun onNewIntent(intent: Intent) {

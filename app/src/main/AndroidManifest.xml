@@ -24,7 +24,28 @@
 <activity android:name=".GenWidgetConfigActivity" android:exported="true">
 <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/></intent-filter>
 </activity>
-<receiver android:name=".BootReceiver" android:exported="true">
+<receiver android:name=".CreateWidget" android:exported="true" android:label="Forge create">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_create_info"/>
+        </receiver>
+        <receiver android:name=".SyncWidget" android:exported="true" android:label="Forge sync">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_sync_info"/>
+        </receiver>
+        <receiver android:name=".InstancesWidget" android:exported="true" android:label="Forge instances">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_instances_info"/>
+        </receiver>
+        <receiver android:name=".UploadsWidget" android:exported="true" android:label="Forge uploads">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_uploads_info"/>
+        </receiver>
+        <receiver android:name=".DownloadsWidget" android:exported="true" android:label="Forge downloads">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_downloads_info"/>
+        </receiver>
+        <receiver android:name=".CopyReceiver" android:exported="false"/>
+        <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>

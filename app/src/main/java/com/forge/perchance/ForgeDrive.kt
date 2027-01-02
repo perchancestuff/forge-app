@@ -101,7 +101,7 @@ object ForgeDrive {
           token, body, "multipart/related; boundary=" + b)
       }
       val ed = a.getSharedPreferences("forge", Context.MODE_PRIVATE).edit()
-        .putBoolean("drive_enabled", true)
+        .putBoolean("drive_enabled", true).putLong("last_sync", System.currentTimeMillis())
       try {
         val u = JSONObject(http("GET",
           "https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress,photoLink)",
