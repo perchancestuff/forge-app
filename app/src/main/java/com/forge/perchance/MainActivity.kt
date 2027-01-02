@@ -37,7 +37,7 @@ class MainActivity : ComponentActivity() {
 
   override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
     super.onActivityResult(requestCode, resultCode, data)
-    ForgeDrive.handleResult(this, requestCode, data) { msg -> runOnUiThread { toast(msg); tick++ } }
+    ForgeDrive.handleResult(this, requestCode, data) { msg -> runOnUiThread { toast(msg) } }
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {
