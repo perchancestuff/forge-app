@@ -11,6 +11,12 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -31,7 +37,7 @@ class MainActivity : ComponentActivity() {
 
   override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
     super.onActivityResult(requestCode, resultCode, data)
-    ForgeDrive.handleResult(this, requestCode, data) { msg -> runOnUiThread { toast(msg) } }
+    ForgeDrive.handleResult(this, requestCode, data) { msg -> runOnUiThread { toast(msg); tick++ } }
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -146,10 +152,32 @@ class MainActivity : ComponentActivity() {
       MaterialTheme(colorScheme = darkColorScheme()) {
         var menu by remember { mutableStateOf(false) }
         var desktop by remember { mutableStateOf(false) }
+                        var tick by remember { mutableStateOf(0) }
         BackHandler { if (web.canGoBack()) web.goBack() else finish() }
-        Scaffold(bottomBar = {
+        Scaffold(topBar = {
+              val prefs = getSharedPreferences("forge", MODE_PRIVATE)
+              val nm = if (tick >= 0) prefs.getString("drive_name", "") ?: "" else ""
+              val em = prefs.getString("drive_email", "") ?: ""
+              Surface(tonalElevation = 3.dp) {
+                Row(Modifier.fillMaxWidth().clickable { showProfile { tick++ } }
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                  Box(Modifier.size(36.dp).background(Color(0xFFFF7A1A), CircleShape),
+                      contentAlignment = Alignment.Center) {
+                    Text(if (nm.isNotEmpty()) nm.take(1).uppercase() else "?",
+                      color = Color.Black)
+                  }
+                  Spacer(Modifier.width(10.dp))
+                  Column {
+                    Text(if (em.isEmpty()) "Not signed in" else nm.ifEmpty { "Signed in" })
+                    Text(if (em.isEmpty()) "Tap to sign in with Google" else em,
+                      style = MaterialTheme.typography.bodySmall)
+                  }
+                }
+              }
+            }, bottomBar = {
           NavigationBar {
-            listOf("‹" to "Back", "⌂" to "Home", "↻" to "Reload", "⋮" to "More").forEach { (icon, name) ->
+            listOf("‹" to "Back", "⌂" to "Home", "↻" to "Reload", "◉" to "Profile", "⋮" to "More").forEach { (icon, name) ->
               NavigationBarItem(
                 selected = false,
                 icon = { Text(icon) },
@@ -159,6 +187,7 @@ class MainActivity : ComponentActivity() {
                     "Back" -> if (web.canGoBack()) web.goBack()
                     "Home" -> web.loadUrl(HOME)
                     "Reload" -> web.reload()
+                          "Profile" -> showProfile { tick++ }
                     else -> menu = true
                   }
                 })
@@ -208,6 +237,31 @@ class MainActivity : ComponentActivity() {
     }
   }
 
+
+  private fun showProfile(refresh: () -> Unit = {}) {
+    val prefs = getSharedPreferences("forge", MODE_PRIVATE)
+    val em = prefs.getString("drive_email", "") ?: ""
+    val nm = prefs.getString("drive_name", "") ?: ""
+    val mine = ForgeInstances.list(this, false).size
+    val all = ForgeInstances.list(this, true).size
+    val msg = if (em.isEmpty())
+      "Not signed in.\n\nSign in to sync instances to your own Google Drive.\n\nThis device: " +
+        ForgeInstances.deviceName(this) + "\nInstances here: " + mine
+    else nm + "\n" + em + "\n\nThis device: " + ForgeInstances.deviceName(this) +
+      "\nInstances here: " + mine + "\nAll devices: " + all +
+      "\n\nSynced to a hidden folder in your own Google Drive."
+    val b = AlertDialog.Builder(this).setTitle("Profile").setMessage(msg)
+      .setPositiveButton(if (em.isEmpty()) "Sign in" else "Sync now") { _, _ ->
+        ForgeDrive.sync(this, true) { m -> runOnUiThread { toast(m); refresh() } }
+      }
+      .setNegativeButton("Close", null)
+    if (em.isNotEmpty()) b.setNeutralButton("Sign out") { _, _ ->
+      prefs.edit().putBoolean("drive_enabled", false)
+        .remove("drive_email").remove("drive_name").remove("drive_photo").apply()
+      toast("Signed out on this device"); refresh()
+    }
+    b.show()
+  }
 
   private fun toast(msg: String) =
     android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_SHORT).show()

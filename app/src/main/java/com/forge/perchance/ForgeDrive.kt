@@ -100,8 +100,17 @@ object ForgeDrive {
           "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",
           token, body, "multipart/related; boundary=" + b)
       }
-      a.getSharedPreferences("forge", Context.MODE_PRIVATE).edit()
-        .putBoolean("drive_enabled", true).apply()
+      val ed = a.getSharedPreferences("forge", Context.MODE_PRIVATE).edit()
+        .putBoolean("drive_enabled", true)
+      try {
+        val u = JSONObject(http("GET",
+          "https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress,photoLink)",
+          token)).optJSONObject("user")
+        if (u != null) ed.putString("drive_name", u.optString("displayName"))
+          .putString("drive_email", u.optString("emailAddress"))
+          .putString("drive_photo", u.optString("photoLink"))
+      } catch (e: Exception) {}
+      ed.apply()
       "Synced to your Google Drive"
     } catch (e: Exception) { "Drive sync failed: " + e.message }
   }
