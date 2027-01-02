@@ -79,6 +79,6 @@ body{max-width:640px;margin:0 auto;box-sizing:border-box}
 q.oninput=function(){var t=q.value.toLowerCase();d.open=t!='';
 d.querySelectorAll('.gen').forEach(function(a){a.style.display=a.textContent.toLowerCase().indexOf(t)<0?'none':'flex';});
 all.style.display=t?'flex':'none';
-var slug=t.trim().replace(/^https?:\/\/(www\.)?perchance\.org\//,'').split(/[\/#?]/)[0].replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');all.textContent='Open perchance.org/'+slug;
+var slug=/^([a-z0-9-]+\.)*perchance\.org\/?$/.test(t.trim())?'':t.trim().replace(/^https?:\/\/([a-z0-9-]+\.)*perchance\.org\//,'').split(/[\/#?]/)[0];try{slug=decodeURIComponent(slug)}catch(e){}slug=slug.replace(/[^a-z0-9_]+/g,'-').replace(/^-+|-+$/g,'');all.textContent='Open perchance.org/'+slug;
 all.href='https://perchance.org/'+slug;};
 </script>

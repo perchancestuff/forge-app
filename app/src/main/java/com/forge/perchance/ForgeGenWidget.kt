@@ -25,11 +25,14 @@ class ForgeGenWidget : AppWidgetProvider() {
   }
   companion object {
     fun slugOf(raw: String): String? {
-      var s = raw.trim()
+      var s = raw.trim().lowercase()
       s = s.removePrefix("https://").removePrefix("http://")
-      s = s.removePrefix("www.").removePrefix("perchance.org/")
+      if (s.matches(Regex("([a-z0-9-]+\\.)*perchance\\.org/?"))) return null
+      s = s.replace(Regex("^([a-z0-9-]+\\.)*perchance\\.org/"), "")
       s = s.substringBefore("/").substringBefore("#").substringBefore("?").trim()
-      return if (s.matches(Regex("[A-Za-z0-9_-]+"))) s else null
+      s = try { java.net.URLDecoder.decode(s.replace("+", "%2B"), "UTF-8") } catch (e: Exception) { s }
+      s = s.replace(Regex("[^a-z0-9_]+"), "-").trim('-')
+      return if (s.matches(Regex("[a-z0-9_-]+"))) s else null
     }
     fun refreshAll(ctx: Context) {
       val mgr = AppWidgetManager.getInstance(ctx)

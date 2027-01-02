@@ -73,8 +73,8 @@ class MainActivity : ComponentActivity() {
         }
         override fun onPageFinished(view: WebView?, url: String?) {
             CookieManager.getInstance().flush()
-            if (url != null && url.startsWith("https://perchance.org/")) {
-              val name = url.removePrefix("https://perchance.org/").substringBefore("/").substringBefore("#").substringBefore("?")
+            if (url != null && url.matches(Regex("https://([a-z0-9-]+\\.)?perchance\\.org/.*"))) {
+              val name = url.replace(Regex("^https://([a-z0-9-]+\\.)?perchance\\.org/"), "").substringBefore("/").substringBefore("#").substringBefore("?")
               if (name.isNotEmpty()) {
                 getSharedPreferences("forge", MODE_PRIVATE).edit()
                   .putString("last_url", url).putString("last_name", name).apply()
