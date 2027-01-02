@@ -118,7 +118,7 @@ class UploadsWidget : BaseWidget() {
         v.setTextViewText(id, if (n == 0) "No uploads tracked yet" else "")
       }
     }
-    WidgetTap.open(ctx, v, R.id.w_u_new, "https://perchance.org/upload-plugin", 139)
+    WidgetTap.open(ctx, v, R.id.w_u_new, "https://perchance.org/forge-uploads", 139)
     return v
   }
   companion object { fun refreshAll(ctx: Context) = UploadsWidget().refresh(ctx, UploadsWidget::class.java) }
