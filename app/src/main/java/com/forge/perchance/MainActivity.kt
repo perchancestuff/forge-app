@@ -71,6 +71,13 @@ class MainActivity : ComponentActivity() {
             }
           }
         }
+        override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): android.webkit.WebResourceResponse? {
+          val u = request?.url?.toString() ?: ""
+          if (u.contains("uploads.dev/file/") && (view?.url ?: "").contains("forge-uploads")) {
+            runOnUiThread { trackRow("uploads_v1", u.substringBefore("?")); UploadsWidget.refreshAll(this@MainActivity) }
+          }
+          return null
+        }
         override fun onPageFinished(view: WebView?, url: String?) {
             CookieManager.getInstance().flush()
             if (url != null && url.contains("uploads.dev/")) { trackRow("uploads_v1", url); UploadsWidget.refreshAll(this@MainActivity) }
