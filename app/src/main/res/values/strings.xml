@@ -1,3 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources><string name="widget_desc">Forge shortcuts, continue and daily generator</string><string name="widget_gen_desc">Your own generator, type a slug or link</string>
-</resources>
+<string name="widget_create_desc">Forge create</string><string name="widget_sync_desc">Forge sync</string><string name="widget_instances_desc">Forge instances</string><string name="widget_uploads_desc">Forge uploads</string><string name="widget_downloads_desc">Forge downloads</string></resources>
