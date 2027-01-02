@@ -207,8 +207,10 @@ class MainActivity : ComponentActivity() {
               })
               DropdownMenuItem(text = { Text("Share page") }, onClick = {
                 menu = false
+                val u = web.url
+                val text = if (u.isNullOrBlank() || u.startsWith("file:")) "Forge for Perchance: https://github.com/perchancestuff/forge-app/releases/latest" else u
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                  .putExtra(Intent.EXTRA_TEXT, web.url)
+                  .putExtra(Intent.EXTRA_TEXT, text)
                 startActivity(Intent.createChooser(send, "Share"))
               })
               DropdownMenuItem(text = { Text("Save instance") }, onClick = {
