@@ -69,6 +69,6 @@ summary::-webkit-details-marker{display:none}
 q.oninput=function(){var t=q.value.toLowerCase();d.open=t!='';
 d.querySelectorAll('.gen').forEach(function(a){a.style.display=a.textContent.toLowerCase().indexOf(t)<0?'none':'flex';});
 all.style.display=t?'flex':'none';
-all.textContent='Search all of Perchance for '+q.value;
-all.href='https://duckduckgo.com/?q='+encodeURIComponent('site:perchance.org '+q.value);};
+var slug=t.trim().replace(/^https?:\/\/(www\.)?perchance\.org\//,'').split(/[\/#?]/)[0].replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');all.textContent='Open perchance.org/'+slug;
+all.href='https://perchance.org/'+slug;};
 </script>
