@@ -73,6 +73,39 @@ class MainActivity : ComponentActivity() {
         }
         override fun onPageFinished(view: WebView?, url: String?) {
             CookieManager.getInstance().flush()
+            if (url != null && url.startsWith("file:///android_asset/home.html")) {
+              fun pushMeta() {
+                val pr = getSharedPreferences("forge", MODE_PRIVATE)
+                val t = pr.getString("meta_title_forge-story", "") ?: ""
+                val d = pr.getString("meta_desc_forge-story", "") ?: ""
+                val i = pr.getString("meta_image_forge-story", "") ?: ""
+                val js = "var t=" + org.json.JSONObject.quote(t) + ",d=" + org.json.JSONObject.quote(d) + ",i=" + org.json.JSONObject.quote(i) + ";" +
+                  "if(t)document.getElementById('fstitle').textContent=t;" +
+                  "if(d)document.getElementById('fsdesc').textContent=d;" +
+                  "if(i){var e=document.getElementById('fsimg');e.src=i;e.style.display='block';}"
+                runOnUiThread { view?.evaluateJavascript(js, null) }
+              }
+              pushMeta()
+              Thread {
+                try {
+                  val conn = java.net.URL("https://perchance.org/forge-story").openConnection() as java.net.HttpURLConnection
+                  conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
+                  conn.connectTimeout = 8000; conn.readTimeout = 8000
+                  val html = conn.inputStream.bufferedReader().readText().take(300000)
+                  fun og(prop: String): String {
+                    val a = Regex("<meta[^>]+(?:property|name)=\"" + prop + "\"[^>]+content=\"([^\"]*)\"").find(html)?.groupValues?.get(1)
+                    val b = Regex("<meta[^>]+content=\"([^\"]*)\"[^>]+(?:property|name)=\"" + prop + "\"").find(html)?.groupValues?.get(1)
+                    return (a ?: b ?: "").replace("&amp;", "&").replace("&quot;", "\"").replace("&#39;", "'").trim()
+                  }
+                  val ed = getSharedPreferences("forge", MODE_PRIVATE).edit()
+                  val t = og("og:title"); val d = og("og:description").ifBlank { og("description") }; val i = og("og:image")
+                  if (t.isNotEmpty() && !t.contains("Just a moment")) ed.putString("meta_title_forge-story", t)
+                  if (d.isNotBlank()) ed.putString("meta_desc_forge-story", d)
+                  if (i.startsWith("http")) ed.putString("meta_image_forge-story", i)
+                  ed.apply(); pushMeta()
+                } catch (e: Exception) {}
+              }.start()
+            }
             if (url != null && url.matches(Regex("https://([a-z0-9-]+\\.)?perchance\\.org/.*"))) {
               val name = url.replace(Regex("^https://([a-z0-9-]+\\.)?perchance\\.org/"), "").substringBefore("/").substringBefore("#").substringBefore("?")
               if (name.isNotEmpty()) {
