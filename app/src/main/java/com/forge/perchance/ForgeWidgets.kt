@@ -25,6 +25,12 @@ object WidgetTap {
     v.setOnClickPendingIntent(viewId, PendingIntent.getBroadcast(
       ctx, code, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
   }
+  fun download(ctx: Context, v: RemoteViews, viewId: Int, url: String, name: String, code: Int) {
+    val i = Intent(ctx, DownloadReceiver::class.java).putExtra("url", url).putExtra("name", name)
+    v.setOnClickPendingIntent(viewId, PendingIntent.getBroadcast(
+      ctx, code, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+  }
+
   fun rows(ctx: Context, key: String): JSONArray =
     try { JSONArray(ctx.getSharedPreferences("forge", Context.MODE_PRIVATE).getString(key, "[]")) }
     catch (e: Exception) { JSONArray() }
@@ -108,20 +114,60 @@ class UploadsWidget : BaseWidget() {
   override fun build(ctx: Context): RemoteViews {
     val v = RemoteViews(ctx.packageName, R.layout.widget_uploads)
     val a = WidgetTap.rows(ctx, "uploads_v1")
-    val ids = listOf(R.id.w_u_0, R.id.w_u_1, R.id.w_u_2)
-    ids.forEachIndexed { n, id ->
+    val rowIds = listOf(R.id.w_u_row0, R.id.w_u_row1, R.id.w_u_row2)
+    val imgIds = listOf(R.id.w_u_img0, R.id.w_u_img1, R.id.w_u_img2)
+    val nameIds = listOf(R.id.w_u_name0, R.id.w_u_name1, R.id.w_u_name2)
+    val srcIds = listOf(R.id.w_u_src0, R.id.w_u_src1, R.id.w_u_src2)
+    val dlIds = listOf(R.id.w_u_dl0, R.id.w_u_dl1, R.id.w_u_dl2)
+    val cpIds = listOf(R.id.w_u_cp0, R.id.w_u_cp1, R.id.w_u_cp2)
+    v.setViewVisibility(R.id.w_u_empty, if (a.length() == 0) android.view.View.VISIBLE else android.view.View.GONE)
+    rowIds.forEachIndexed { n, rowId ->
       if (n < a.length()) {
         val o = a.getJSONObject(n)
-        v.setViewVisibility(id, android.view.View.VISIBLE); v.setTextViewText(id, o.optString("name").ifBlank { o.optString("url") })
-        WidgetTap.copy(ctx, v, id, o.optString("url"), 130 + n)
+        val url = o.optString("url"); val name = o.optString("name").ifBlank { url.substringAfterLast("/") }
+        v.setViewVisibility(rowId, android.view.View.VISIBLE)
+        v.setTextViewText(nameIds[n], name)
+        v.setTextViewText(srcIds[n], "from " + o.optString("src", "forge-uploads"))
+        WidgetTap.download(ctx, v, dlIds[n], url, name, 150 + n)
+        WidgetTap.copy(ctx, v, cpIds[n], url, 160 + n)
+        val f = java.io.File(ctx.cacheDir, "thumb_" + url.hashCode() + ".img")
+        val fail = java.io.File(ctx.cacheDir, "thumb_" + url.hashCode() + ".fail")
+        if (f.exists()) {
+          try {
+            val bm = android.graphics.BitmapFactory.decodeFile(f.absolutePath)
+            if (bm != null) v.setImageViewBitmap(imgIds[n], android.graphics.Bitmap.createScaledBitmap(bm, 144, 144, true))
+          } catch (e: Exception) {}
+        } else if (!fail.exists() && Regex("(?i)\\.(png|jpe?g|webp|gif)").containsMatchIn(url)) {
+          Thread {
+            try {
+              val bytes = java.net.URL(url).openStream().readBytes()
+              f.writeBytes(bytes); refreshAll(ctx)
+            } catch (e: Exception) { try { fail.createNewFile() } catch (e2: Exception) {} }
+          }.start()
+        }
       } else {
-        v.setTextViewText(id, if (n == 0) "No uploads tracked yet" else ""); v.setViewVisibility(id, if (n == 0) android.view.View.VISIBLE else android.view.View.GONE)
+        v.setViewVisibility(rowId, android.view.View.GONE)
       }
     }
     WidgetTap.open(ctx, v, R.id.w_u_new, "https://perchance.org/forge-uploads", 139)
     return v
   }
   companion object { fun refreshAll(ctx: Context) = UploadsWidget().refresh(ctx, UploadsWidget::class.java) }
+}
+
+class DownloadReceiver : BroadcastReceiver() {
+  override fun onReceive(ctx: Context, intent: Intent) {
+    val url = intent.getStringExtra("url") ?: return
+    val name = (intent.getStringExtra("name") ?: url.substringAfterLast("/"))
+      .replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "forge-download" }
+    try {
+      val req = android.app.DownloadManager.Request(android.net.Uri.parse(url))
+        .setTitle(name).setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+        .setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, "Forge/" + name)
+      (ctx.getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager).enqueue(req)
+      Toast.makeText(ctx, "Downloading " + name, Toast.LENGTH_SHORT).show()
+    } catch (e: Exception) { Toast.makeText(ctx, "Download failed", Toast.LENGTH_SHORT).show() }
+  }
 }
 
 class DownloadsWidget : BaseWidget() {
