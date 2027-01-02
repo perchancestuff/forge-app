@@ -88,8 +88,9 @@ class MainActivity : ComponentActivity() {
           val u = request?.url?.toString() ?: ""
           if (u.contains("uploads.dev/file/")) {
             runOnUiThread {
-              if ((view?.url ?: "").contains("forge-uploads")) {
-                trackRow("uploads_v1", u.substringBefore("?")); UploadsWidget.refreshAll(this@MainActivity)
+              val slug = Regex("perchance\\.org/([a-z0-9][a-z0-9-]*)").find(view?.url ?: "")?.groupValues?.get(1) ?: ""
+              if (slug.isNotEmpty() && slug !in listOf("minimal", "plugins", "forum", "examples", "useful-generators")) {
+                trackRow("uploads_v1", u.substringBefore("?"), slug); UploadsWidget.refreshAll(this@MainActivity)
               }
             }
           }
@@ -413,14 +414,19 @@ class MainActivity : ComponentActivity() {
   }
 
   
-  private fun trackRow(key: String, url: String) {
+  private fun trackRow(key: String, url: String, src: String = "") {
     try {
       val pr = getSharedPreferences("forge", MODE_PRIVATE)
       val a = try { org.json.JSONArray(pr.getString(key, "[]")) } catch (e: Exception) { org.json.JSONArray() }
-      for (i in 0 until a.length()) if (a.getJSONObject(i).optString("url") == url) return
+      for (i in 0 until a.length()) if (a.getJSONObject(i).optString("url") == url) {
+        if (src.isNotEmpty() && a.getJSONObject(i).optString("src") != src) {
+          a.getJSONObject(i).put("src", src); pr.edit().putString(key, a.toString()).apply()
+        }
+        return
+      }
       val out = org.json.JSONArray().put(org.json.JSONObject()
         .put("name", url.substringAfterLast("/").substringBefore("?").ifBlank { url })
-        .put("url", url).put("time", System.currentTimeMillis()))
+        .put("url", url).put("time", System.currentTimeMillis()).put("src", src))
       for (i in 0 until minOf(a.length(), 9)) out.put(a.getJSONObject(i))
       pr.edit().putString(key, out.toString()).apply()
     } catch (e: Exception) {}
