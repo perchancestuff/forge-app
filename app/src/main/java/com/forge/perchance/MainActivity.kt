@@ -46,6 +46,19 @@ class MainActivity : ComponentActivity() {
     web = WebView(this).apply {
       layoutParams = ViewGroup.LayoutParams(-1, -1)
       settings.javaScriptEnabled = true
+      addJavascriptInterface(object {
+        @android.webkit.JavascriptInterface fun uploads(json: String) {
+          try {
+            val a = org.json.JSONArray(json); val out = org.json.JSONArray()
+            for (i in 0 until minOf(a.length(), 10)) {
+              val o = a.getJSONObject(i)
+              if (o.optString("url").contains("uploads.dev/")) out.put(o)
+            }
+            getSharedPreferences("forge", MODE_PRIVATE).edit().putString("uploads_v1", out.toString()).apply()
+            UploadsWidget.refreshAll(this@MainActivity)
+          } catch (e: Exception) {}
+        }
+      }, "ForgeBridge")
       settings.domStorageEnabled = true
       settings.databaseEnabled = true
       settings.useWideViewPort = true

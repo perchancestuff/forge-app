@@ -112,10 +112,10 @@ class UploadsWidget : BaseWidget() {
     ids.forEachIndexed { n, id ->
       if (n < a.length()) {
         val o = a.getJSONObject(n)
-        v.setTextViewText(id, o.optString("name").ifBlank { o.optString("url") })
+        v.setViewVisibility(id, android.view.View.VISIBLE); v.setTextViewText(id, o.optString("name").ifBlank { o.optString("url") })
         WidgetTap.copy(ctx, v, id, o.optString("url"), 130 + n)
       } else {
-        v.setTextViewText(id, if (n == 0) "No uploads tracked yet" else "")
+        v.setTextViewText(id, if (n == 0) "No uploads tracked yet" else ""); v.setViewVisibility(id, if (n == 0) android.view.View.VISIBLE else android.view.View.GONE)
       }
     }
     WidgetTap.open(ctx, v, R.id.w_u_new, "https://perchance.org/forge-uploads", 139)
