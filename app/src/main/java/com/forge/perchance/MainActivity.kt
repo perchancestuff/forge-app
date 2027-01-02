@@ -159,7 +159,7 @@ class MainActivity : ComponentActivity() {
               val nm = if (tick >= 0) prefs.getString("drive_name", "") ?: "" else ""
               val em = prefs.getString("drive_email", "") ?: ""
               Surface(tonalElevation = 3.dp) {
-                Row(Modifier.fillMaxWidth().clickable { showProfile { tick++ } }
+                Row(Modifier.fillMaxWidth().statusBarsPadding().clickable { showProfile { tick++ } }
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                   Box(Modifier.size(36.dp).background(Color(0xFFFF7A1A), CircleShape),
